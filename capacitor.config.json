@@ -1,0 +1,13 @@
+{
+  "appId": "com.taehyung.lotto645",
+  "appName": "로또 6/45 실사 추첨기",
+  "webDir": "www",
+  "backgroundColor": "#0B1220",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#0B1220"
+  },
+  "loggingBehavior": "production"
+}

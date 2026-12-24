@@ -1,0 +1,25 @@
+{
+  "name": "lotto-645-playstore-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "로또 6/45 실사 추첨기 — Google Play 스토어 업로드용 Capacitor 안드로이드 앱 패키지",
+  "license": "UNLICENSED",
+  "scripts": {
+    "build": "node scripts/verify-www.js",
+    "verify": "node scripts/verify-www.js",
+    "add:android": "cap add android",
+    "sync": "npm run build && cap sync android",
+    "assets:android": "capacitor-assets generate --android --iconBackgroundColor '#0B1220' --iconBackgroundColorDark '#0B1220' --splashBackgroundColor '#0B1220' --splashBackgroundColorDark '#070B14'",
+    "android:debug": "cd android && ./gradlew assembleDebug",
+    "android:release": "cd android && ./gradlew bundleRelease",
+    "open:android": "cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/core": "^8.7.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^8.7.2"
+  }
+}

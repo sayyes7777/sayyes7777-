@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>로또 6/45 실사 추첨기</title>
+<meta name="description" content="유리 돔에서 공 45개가 섞이며 로또 6/45 번호를 뽑는 재미용 추첨 시뮬레이션">
+<meta name="theme-color" content="#0B1220">
+<meta name="color-scheme" content="dark">
+<meta name="application-name" content="로또 6/45 실사 추첨기">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="로또 6/45">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+/*
+  Three things this page could be:
+  1) A live Saturday-night TV lottery studio stage: dark navy studio backdrop, spotlighted chrome-and-glass blower dome with 45 glossy 3D balls bouncing by physics, and a brushed-steel ball rail where drawn balls roll into place.
+  2) A warm paper convenience-store Lotto slip.
+  3) A retro arcade coin machine.
+  Choice: (1) Live TV lottery studio stage — matches the user's request for a realistic live-draw look ("실제 로또 추첨처럼 실사로"). Deep studio navy/charcoal ground makes glass glare, gold/blue/red/green glossy balls, and spotlights pop naturally in both light and dark mode.
+*/
+:root {
+  --bg: #0B1220;
+  --bg-2: #121C30;
+  --surface: #141E33;
+  --surface-2: #1C2942;
+  --ink: #F4F7FC;
+  --muted: #98A6C0;
+  --line: #283856;
+  --accent: #F4C430;
+  --accent-ink: #1D1500;
+  --accent-press: #E0B020;
+  --emerald: #1DA67D;
+  --emerald-soft: rgba(29, 166, 125, 0.18);
+  --danger: #F0615A;
+  --danger-soft: rgba(240, 97, 90, 0.18);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
+  --radius: 20px;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: radial-gradient(circle at 50% 0%, #1D2D52 0%, #0B1220 55%, #070B14 100%);
+  background-attachment: fixed;
+  color: var(--ink);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.45;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.app-pic {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+h1 {
+  margin: 0;
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 25px;
+  font-weight: 400;
+  letter-spacing: 0.4px;
+  line-height: 1.08;
+  color: #FFFFFF;
+}
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(240, 97, 90, 0.18);
+  border: 1px solid rgba(240, 97, 90, 0.5);
+  color: #FF8E88;
+  font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #FF5B52;
+  box-shadow: 0 0 8px #FF5B52;
+  animation: blink 1.2s ease-in-out infinite;
+}
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+
+/* Info Banner: Current Date / Round / Next Draw */
+.info-board {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.info-cell {
+  background: linear-gradient(180deg, #16233E 0%, #101A2F 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+  padding: 10px 12px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  min-width: 0;
+}
+.info-cell.wide {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(90deg, rgba(244, 196, 48, 0.14) 0%, #131F38 55%, #101A2F 100%);
+  border-color: rgba(244, 196, 48, 0.38);
+}
+.info-k {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 0 0 3px;
+  letter-spacing: 0.2px;
+}
+.info-v {
+  font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #FFFFFF;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.info-v.gold {
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--accent);
+  letter-spacing: 0.3px;
+}
+.countdown-box {
+  text-align: right;
+  flex-shrink: 0;
+}
+.countdown-v {
+  font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: #FFD966;
+  margin: 0;
+}
+
+/* Stage / Draw Machine */
+.stage {
+  background:
+    radial-gradient(ellipse at 50% 12%, rgba(120, 175, 255, 0.22), transparent 55%),
+    linear-gradient(180deg, #16233E 0%, #0E1628 70%, #0B1120 100%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  padding: 12px 12px 16px;
+  margin-bottom: 14px;
+  position: relative;
+  overflow: hidden;
+}
+.stage-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+  color: #DCE6F7;
+  padding: 0 4px 6px;
+}
+.stage-status .game-ind {
+  font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  color: var(--accent);
+}
+.canvas-box {
+  width: 100%;
+  aspect-ratio: 4 / 3.35;
+  max-height: 360px;
+  position: relative;
+  margin: 0 auto;
+}
+canvas#dome {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Chrome Display Rail */
+.rail {
+  margin-top: 4px;
+  padding: 10px 10px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #273247 0%, #151C2B 52%, #0F1522 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55), 0 4px 12px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.slot {
+  flex: 1;
+  aspect-ratio: 1;
+  max-width: 52px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.45));
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+.rail-ball {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  font-size: 17px;
+  font-weight: 800;
+  position: relative;
+  box-shadow:
+    inset -3px -5px 9px rgba(0, 0, 0, 0.38),
+    inset 3px 3px 7px rgba(255, 255, 255, 0.55),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  animation: dropIn 0.48s cubic-bezier(.18,.95,.32,1.18) both;
+}
+.rail-ball::after {
+  content: "";
+  position: absolute;
+  top: 13%;
+  left: 19%;
+  width: 34%;
+  height: 20%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at center, rgba(255,255,255,0.82), rgba(255,255,255,0));
+  transform: rotate(-28deg);
+  pointer-events: none;
+}
+.rail-ball.c1, .ball.c1 { background: radial-gradient(circle at 32% 28%, #FFF099 0%, #FBC400 42%, #B88400 100%); color: #241900; }
+.rail-ball.c2, .ball.c2 { background: radial-gradient(circle at 32% 28%, #9FD3FF 0%, #2B88EC 44%, #10468C 100%); color: #FFFFFF; }
+.rail-ball.c3, .ball.c3 { background: radial-gradient(circle at 32% 28%, #FFB2AC 0%, #E94842 44%, #921D1A 100%); color: #FFFFFF; }
+.rail-ball.c4, .ball.c4 { background: radial-gradient(circle at 32% 28%, #DCE2EC 0%, #7C8594 45%, #3E4552 100%); color: #FFFFFF; }
+.rail-ball.c5, .ball.c5 { background: radial-gradient(circle at 32% 28%, #A5EF98 0%, #45B039 44%, #1D6318 100%); color: #FFFFFF; }
+.rail-ball.fixed { box-shadow: 0 0 0 2.5px var(--accent), inset -3px -5px 9px rgba(0, 0, 0, 0.35), inset 3px 3px 7px rgba(255, 255, 255, 0.55); }
+
+@keyframes dropIn {
+  0% { opacity: 0; transform: translateY(-28px) scale(0.4) rotate(-120deg); }
+  70% { opacity: 1; transform: translateY(3px) scale(1.08) rotate(12deg); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+}
+
+/* Controls */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 15px;
+  margin-bottom: 13px;
+}
+.controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.label {
+  font-size: 14px;
+  font-weight: 700;
+}
+.seg {
+  display: inline-flex;
+  background: var(--bg-2);
+  border-radius: 12px;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--line);
+}
+.seg button {
+  min-width: 42px;
+  min-height: 38px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-family: "Pretendard", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0 9px;
+  transition: background 0.14s, color 0.14s;
+}
+.seg button.active {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.seg button:active { transform: scale(0.95); }
+
+.btn-primary {
+  width: 100%;
+  min-height: 54px;
+  border: 0;
+  border-radius: 15px;
+  background: linear-gradient(180deg, #FFD65A 0%, #F0B418 100%);
+  color: #1D1500;
+  font-family: "Jua", "Pretendard", sans-serif;
+  font-size: 21px;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 6px 18px rgba(244, 196, 48, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform 0.1s, filter 0.12s;
+}
+.btn-primary:hover { filter: brightness(1.04); }
+.btn-primary:active { transform: scale(0.98); }
+.btn-primary:disabled { opacity: 0.65; cursor: wait; }
+
+.sub-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.btn-sec {
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-family: "Pretendard", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 6px;
+}
+.btn-sec:active { transform: scale(0.96); }
+.btn-sec.on { border-color: var(--accent); color: var(--accent); }
+
+.glyph { width: 17px; height: 17px; flex-shrink: 0; fill: currentColor; }
+
+.copy-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bg-2);
+  border: 1px dashed var(--line);
+}
+.copy-box[hidden] { display: none; }
+.copy-box pre {
+  margin: 4px 0 0;
+  font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+  white-space: pre-wrap;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.copy-hint { font-size: 12px; color: var(--muted); margin: 0; }
+
+/* Filter Accordion */
+.filter-head {
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  font-family: "Pretendard", sans-serif;
+  text-align: left;
+}
+.filter-title { font-size: 15px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.filter-badge { font-size: 12px; font-weight: 700; color: var(--muted); }
+.summary-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+.chip.inc { background: var(--emerald-soft); color: #54E0B5; }
+.chip.exc { background: var(--danger-soft); color: #FF8B84; }
+
+.picker-body { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.picker-body[hidden] { display: none; }
+.picker-help {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.link-btn {
+  border: 0;
+  background: transparent;
+  color: #FF8B84;
+  font-family: "Pretendard", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  min-height: 36px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.num-grid { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 420px) { .num-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+.num-btn {
+  aspect-ratio: 1;
+  min-height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--bg-2);
+  color: var(--ink);
+  font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+}
+.num-btn:active { transform: scale(0.92); }
+.num-btn.inc { background: var(--emerald); border-color: var(--emerald); color: #FFFFFF; }
+.num-btn.exc { background: var(--danger-soft); border-color: var(--danger); color: #FF8B84; text-decoration: line-through; }
+.filter-msg { margin: 8px 0 0; font-size: 12.5px; color: #FF8B84; min-height: 18px; }
+
+/* Results & Saved */
+.slip-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.slip-title { font-family: "Do Hyeon", "Pretendard", sans-serif; font-size: 20px; font-weight: 400; margin: 0; }
+.game-list { display: flex; flex-direction: column; gap: 9px; }
+.game-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 9px 9px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.game-row.drawing { border-color: var(--accent); box-shadow: 0 0 0 1px rgba(244, 196, 48, 0.35); }
+.game-tag {
+  width: 24px;
+  text-align: center;
+  font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.balls { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.ball {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "JetBrains Mono", "Pretendard", sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  flex-shrink: 0;
+  box-shadow: inset -2px -3px 6px rgba(0, 0, 0, 0.32), inset 2px 2px 5px rgba(255, 255, 255, 0.45), 0 2px 5px rgba(0, 0, 0, 0.32);
+}
+.ball.fixed { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 400px) {
+  .ball { width: 31px; height: 31px; font-size: 13px; }
+  .balls { gap: 4px; }
+  .game-tag { width: 20px; font-size: 13px; }
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.icon-btn:active { background: rgba(255, 255, 255, 0.1); }
+.icon-btn.saved { color: var(--accent); }
+.icon-btn.del-arm { color: #FFFFFF; background: var(--danger); width: auto; padding: 0 10px; font-size: 12px; font-weight: 700; }
+
+.saved-empty { text-align: center; padding: 18px 8px; font-size: 13.5px; color: var(--muted); }
+.saved-item { padding: 11px 12px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+.saved-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--muted); margin-bottom: 7px; }
+.mode-tag { font-weight: 700; color: var(--accent); background: rgba(244, 196, 48, 0.14); padding: 2px 8px; border-radius: 999px; margin-right: 6px; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(16px);
+  background: #F4C430;
+  color: #1D1500;
+  padding: 10px 18px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 30;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.foot { text-align: center; font-size: 12px; color: var(--muted); margin-top: 12px; line-height: 1.6; }
+.foot a { color: var(--accent); font-weight: 700; text-decoration: none; display: inline-block; padding: 6px 4px; }
+</style>
+</head>
+<body>
+<!-- 인라인 SVG 아이콘 정의 (외부 파일·CDN 의존 없이 오프라인에서도 표시) -->
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute;overflow:hidden" aria-hidden="true" focusable="false">
+  <symbol id="glyph-play" viewBox="0 0 24 24"><path d="M8 5.1v13.8c0 .8.9 1.3 1.6.9l11-6.9c.6-.4.6-1.3 0-1.7l-11-6.8C8.9 3.8 8 4.3 8 5.1z"/></symbol>
+  <symbol id="glyph-repeat" viewBox="0 0 24 24"><path d="M17.7 6.3A8 8 0 0 0 4.2 8.9h2.1a6 6 0 0 1 9.8-1L13 11h7V4l-2.3 2.3zM6.3 17.7A8 8 0 0 0 19.8 15.1h-2.1a6 6 0 0 1-9.8 1L11 13H4v7l2.3-2.3z"/></symbol>
+  <symbol id="glyph-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.5h11c.6 0 1 .4 1 1V21l-6.5-3.8L5.5 21V4.5c0-.6.4-1 1-1z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="glyph-share" viewBox="0 0 24 24"><path d="M12 15V4m0 0L8.5 7.5M12 4l3.5 3.5M6 11H5a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="glyph-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.2V19l-4-2v-4.8L4 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="glyph-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10 11v5.5M14 11v5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+<div class="wrap">
+  <header class="top">
+    <div class="title-row">
+      <img class="app-pic" src="./icon-192.png" alt="로또 6/45 실사 추첨기 아이콘">
+      <div>
+        <h1>로또 6/45 실사 추첨기</h1>
+        <p class="subtitle">유리 돔 공 45개가 섞이며 하나씩 추첨돼요</p>
+      </div>
+    </div>
+    <span class="live-pill"><span class="live-dot"></span>LIVE</span>
+  </header>
+
+  <section class="info-board" aria-label="로또 추첨 일정 정보">
+    <div class="info-cell wide">
+      <div>
+        <p class="info-k">다음 추첨 회차</p>
+        <p class="info-v gold" id="roundLabel">제1256회</p>
+      </div>
+      <div class="countdown-box">
+        <p class="info-k">추첨까지 남은 시간</p>
+        <p class="countdown-v" id="countdownVal">계산 중</p>
+      </div>
+    </div>
+    <div class="info-cell">
+      <p class="info-k">현재 날짜 · 시각 (KST)</p>
+      <p class="info-v" id="nowVal">-</p>
+    </div>
+    <div class="info-cell">
+      <p class="info-k">추첨 예정일시</p>
+      <p class="info-v" id="drawDateVal">-</p>
+    </div>
+  </section>
+
+  <section class="stage">
+    <div class="stage-status">
+      <span id="statusText">추첨 버튼을 누르면 공이 섞이기 시작해요</span>
+      <span class="game-ind" id="gameInd">대기</span>
+    </div>
+    <div class="canvas-box">
+      <canvas id="dome" aria-label="로또 추첨기 유리 돔"></canvas>
+    </div>
+    <div class="rail" id="rail" aria-label="추첨된 번호 레일">
+      <div class="slot"></div>
+      <div class="slot"></div>
+      <div class="slot"></div>
+      <div class="slot"></div>
+      <div class="slot"></div>
+      <div class="slot"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="controls-row">
+      <span class="label">추첨 게임 수</span>
+      <div class="seg" role="group" aria-label="게임 수 선택" id="countSeg">
+        <button type="button" data-n="1">1</button>
+        <button type="button" data-n="2">2</button>
+        <button type="button" data-n="3">3</button>
+        <button type="button" data-n="4">4</button>
+        <button type="button" data-n="5" class="active">5</button>
+      </div>
+    </div>
+
+    <button type="button" class="btn-primary" id="drawBtn">
+      <svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg>
+      실사 추첨 시작
+    </button>
+
+    <div class="sub-actions">
+      <button type="button" class="btn-sec" id="instantBtn">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-repeat"></use></svg>
+        빠른 뽑기
+      </button>
+      <button type="button" class="btn-sec" id="saveAllBtn">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-bookmark"></use></svg>
+        전체 저장
+      </button>
+      <button type="button" class="btn-sec" id="copyBtn">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-share"></use></svg>
+        텍스트
+      </button>
+    </div>
+    <div class="copy-box" id="copyBox" hidden>
+      <p class="copy-hint">길게 눌러 복사하세요</p>
+      <pre id="copyText"></pre>
+    </div>
+  </section>
+
+  <section class="card">
+    <button type="button" class="filter-head" id="filterToggle" aria-expanded="false">
+      <span class="filter-title">
+        <svg class="glyph" aria-hidden="true"><use href="#glyph-filter"></use></svg>
+        포함 · 제외 번호 설정
+      </span>
+      <span class="filter-badge" id="filterBadge">전체 45개</span>
+    </button>
+    <div class="summary-chips" id="summaryChips"></div>
+
+    <div class="picker-body" id="pickerBody" hidden>
+      <div class="picker-help">
+        <span>한 번 탭 <strong>포함</strong> · 두 번 <strong>제외</strong>(돔에서 빠짐) · 세 번 해제</span>
+        <button type="button" class="link-btn" id="clearFilterBtn">초기화</button>
+      </div>
+      <div class="num-grid" id="numGrid"></div>
+      <p class="filter-msg" id="filterMsg"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="slip-head">
+      <h2 class="slip-title">추첨 결과</h2>
+      <span class="filter-badge" id="modeBadge">자동</span>
+    </div>
+    <div class="game-list" id="gameList"></div>
+  </section>
+
+  <section class="card">
+    <div class="slip-head">
+      <h2 class="slip-title">저장한 번호 <span id="savedCount" style="color:var(--accent);font-family:'Pretendard',sans-serif;font-size:15px;">0</span></h2>
+      <button type="button" class="link-btn" id="clearSavedBtn" hidden>비우기</button>
+    </div>
+    <div class="game-list" id="savedList"></div>
+  </section>
+
+  <p class="foot">
+    재미용 시뮬레이션 · 실제 복권 구매 및 당첨금 지급과 무관 · 동행복권과 무관한 비공식 앱<br>
+    <a href="./privacy.html">개인정보처리방침</a>
+  </p>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const LETTERS = ['A', 'B', 'C', 'D', 'E'];
+  const KEY_PREFIX = 'lotto_saved_';
+  const FILTER_KEY = 'lotto_filter';
+  const COUNT_KEY = 'lotto_count';
+
+  let gameCount = 5;
+  let included = new Set();
+  let excluded = new Set();
+  let currentGames = [];
+  let armedDeleteId = null;
+  let armedClearAll = false;
+  let toastTimer = null;
+  let isDrawing = false;
+  let audioCtx = null;
+
+  const $ = (id) => document.getElementById(id);
+
+  // ===== Storage (localStorage + in-memory fallback) =====
+  // 브라우저·Android WebView(localStorage)에 영구 저장합니다. 저장소가 막힌 환경에서는
+  // 앱이 닫힐 때까지만 유지되는 메모리 저장으로 자동 대체되어 기능이 깨지지 않습니다.
+  const Store = (() => {
+    const mem = new Map();
+    let persistent = false;
+    try {
+      const probe = '__lotto645_probe__';
+      window.localStorage.setItem(probe, '1');
+      window.localStorage.removeItem(probe);
+      persistent = true;
+    } catch (_) { persistent = false; }
+    return {
+      isPersistent() { return persistent; },
+      get(key) {
+        if (persistent) {
+          try { return window.localStorage.getItem(key); } catch (_) {}
+        }
+        return mem.has(key) ? mem.get(key) : null;
+      },
+      set(key, value) {
+        const v = String(value);
+        mem.set(key, v);
+        if (!persistent) return true; // 저장소가 막힌 환경: 세션 메모리 저장
+        try { window.localStorage.setItem(key, v); return true; } catch (_) { return false; }
+      },
+      remove(key) {
+        mem.delete(key);
+        if (!persistent) return;
+        try { window.localStorage.removeItem(key); } catch (_) {}
+      },
+      keys() {
+        const out = new Set(mem.keys());
+        if (persistent) {
+          try {
+            for (let i = 0; i < window.localStorage.length; i++) {
+              const k = window.localStorage.key(i);
+              if (k) out.add(k);
+            }
+          } catch (_) {}
+        }
+        return Array.from(out);
+      }
+    };
+  })();
+
+  function showToast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 1900);
+  }
+
+  function ballClass(n) {
+    if (n <= 10) return 'c1';
+    if (n <= 20) return 'c2';
+    if (n <= 30) return 'c3';
+    if (n <= 40) return 'c4';
+    return 'c5';
+  }
+
+  function ballPalette(n) {
+    if (n <= 10) return { hi: '#FFF3A8', mid: '#FBC400', lo: '#A87900', text: '#261A00' };
+    if (n <= 20) return { hi: '#A8D8FF', mid: '#2B88EC', lo: '#0D3F80', text: '#FFFFFF' };
+    if (n <= 30) return { hi: '#FFB6B0', mid: '#E94842', lo: '#881916', text: '#FFFFFF' };
+    if (n <= 40) return { hi: '#E1E6EE', mid: '#7D8796', lo: '#363C47', text: '#FFFFFF' };
+    return { hi: '#ABF19F', mid: '#45B039', lo: '#1A5E15', text: '#FFFFFF' };
+  }
+
+  function playTone(freq, dur = 0.08, type = 'triangle', gainVal = 0.08) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    } catch (_) {}
+  }
+
+  // ===== Physics Lotto Tumbler Canvas =====
+  const canvas = $('dome');
+  const ctx = canvas.getContext('2d');
+  let W = 360, H = 300, cx = 180, cy = 148, R = 112;
+  let balls = [];
+  let spinAngle = 0;
+  let blowerPower = 0.35; // gentle idle tumble
+  let flashAlpha = 0;
+  let activeExtractBall = null; // animating ball flying up chute
+  let drawnSet = new Set();
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = Math.max(260, rect.width);
+    H = Math.max(220, rect.height);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    cx = W / 2;
+    cy = H * 0.50;
+    R = Math.min(W * 0.38, H * 0.415);
+  }
+
+  function initBalls() {
+    balls = [];
+    const br = Math.max(10.5, R * 0.105);
+    for (let i = 1; i <= 45; i++) {
+      if (excluded.has(i)) continue;
+      const ang = Math.random() * Math.PI * 2;
+      const dist = Math.random() * (R - br - 6);
+      balls.push({
+        n: i,
+        x: cx + Math.cos(ang) * dist,
+        y: cy + Math.sin(ang) * dist * 0.8 + R * 0.15,
+        vx: (Math.random() - 0.5) * 1.8,
+        vy: (Math.random() - 0.5) * 1.8,
+        r: br,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.08,
+        hidden: drawnSet.has(i)
+      });
+    }
+  }
+
+  function stepPhysics() {
+    spinAngle += 0.012 + blowerPower * 0.085;
+    if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.035);
+
+    const active = balls.filter(b => !b.hidden);
+    const gravity = 0.24;
+    const airX = cx;
+    const airY = cy + R * 0.86;
+
+    for (let i = 0; i < active.length; i++) {
+      const b = active[i];
+      b.vy += gravity;
+
+      // Air jet blowing up from bottom center
+      const dxAir = b.x - airX;
+      const dyAir = airY - b.y;
+      if (dyAir > 0 && Math.abs(dxAir) < R * 0.72) {
+        const proximity = 1 - Math.abs(dxAir) / (R * 0.72);
+        const jet = blowerPower * (0.65 + proximity * 1.15);
+        b.vy -= jet * (0.7 + Math.random() * 0.65);
+        b.vx += (Math.random() - 0.5) * blowerPower * 1.35 + (dxAir < 0 ? -0.18 : 0.18) * blowerPower;
+      }
+
+      // Tangential swirl inside dome
+      const rx = b.x - cx;
+      const ry = b.y - cy;
+      const d = Math.hypot(rx, ry) || 1;
+      const swirl = blowerPower * 0.18;
+      b.vx += (-ry / d) * swirl;
+      b.vy += (rx / d) * swirl;
+
+      // Slight damping
+      b.vx *= 0.992;
+      b.vy *= 0.992;
+
+      // Cap speed
+      const spd = Math.hypot(b.vx, b.vy);
+      const maxSpd = 6 + blowerPower * 9;
+      if (spd > maxSpd) {
+        b.vx = (b.vx / spd) * maxSpd;
+        b.vy = (b.vy / spd) * maxSpd;
+      }
+
+      b.x += b.vx;
+      b.y += b.vy;
+      b.rot += b.vrot + b.vx * 0.015;
+
+      // Keep inside glass sphere
+      const nx = b.x - cx;
+      const ny = b.y - cy;
+      const nd = Math.hypot(nx, ny);
+      const maxR = R - b.r - 2;
+      if (nd > maxR) {
+        const ux = nx / nd;
+        const uy = ny / nd;
+        b.x = cx + ux * maxR;
+        b.y = cy + uy * maxR;
+        const dot = b.vx * ux + b.vy * uy;
+        if (dot > 0) {
+          b.vx -= (1.72) * dot * ux;
+          b.vy -= (1.72) * dot * uy;
+        }
+      }
+    }
+
+    // Ball-to-ball collisions
+    for (let i = 0; i < active.length; i++) {
+      for (let j = i + 1; j < active.length; j++) {
+        const a = active[i];
+        const b = active[j];
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = a.r + b.r;
+        if (dist > 0 && dist < minDist) {
+          const ux = dx / dist;
+          const uy = dy / dist;
+          const overlap = (minDist - dist) * 0.5;
+          a.x -= ux * overlap;
+          a.y -= uy * overlap;
+          b.x += ux * overlap;
+          b.y += uy * overlap;
+
+          const dvx = b.vx - a.vx;
+          const dvy = b.vy - a.vy;
+          const vn = dvx * ux + dvy * uy;
+          if (vn < 0) {
+            const imp = -vn * 0.88;
+            a.vx -= imp * ux;
+            a.vy -= imp * uy;
+            b.vx += imp * ux;
+            b.vy += imp * uy;
+          }
+        }
+      }
+    }
+
+    // Update flying ball extraction animation
+    if (activeExtractBall) {
+      activeExtractBall.t += 0.048;
+      if (activeExtractBall.t >= 1) activeExtractBall = null;
+    }
+  }
+
+  function drawGlossBall(x, y, r, n, rot = 0) {
+    const p = ballPalette(n);
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Subtle ground drop shadow
+    ctx.beginPath();
+    ctx.arc(1.5, 2.5, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+    ctx.fill();
+
+    // 3D sphere shading
+    const g = ctx.createRadialGradient(-r * 0.34, -r * 0.36, r * 0.08, 0, 0, r);
+    g.addColorStop(0, p.hi);
+    g.addColorStop(0.45, p.mid);
+    g.addColorStop(1, p.lo);
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // White circular number badge (like real Lotto 6/45 balls!)
+    ctx.save();
+    ctx.rotate(Math.sin(rot) * 0.25);
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 0.54, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+    ctx.fill();
+
+    ctx.fillStyle = '#181C22';
+    ctx.font = `800 ${Math.round(r * 0.72)}px "JetBrains Mono", "Pretendard", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(n), 0, 0.6);
+    ctx.restore();
+
+    // Crisp specular glare
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.32, -r * 0.38, r * 0.32, r * 0.16, -0.58, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function renderDome() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Top studio spotlight cone
+    const spot = ctx.createRadialGradient(cx, cy - R * 1.1, 8, cx, cy, R * 1.45);
+    spot.addColorStop(0, 'rgba(180, 215, 255, 0.24)');
+    spot.addColorStop(0.55, 'rgba(90, 145, 255, 0.06)');
+    spot.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, W, H);
+
+    // Top glass chute tube
+    const chuteW = R * 0.32;
+    const chuteTop = Math.max(4, cy - R - 30);
+    const chuteG = ctx.createLinearGradient(cx - chuteW / 2, 0, cx + chuteW / 2, 0);
+    chuteG.addColorStop(0, 'rgba(160, 210, 255, 0.25)');
+    chuteG.addColorStop(0.35, 'rgba(255, 255, 255, 0.38)');
+    chuteG.addColorStop(1, 'rgba(80, 125, 190, 0.22)');
+    ctx.fillStyle = chuteG;
+    ctx.fillRect(cx - chuteW / 2, chuteTop, chuteW, R * 0.32);
+    ctx.strokeStyle = 'rgba(210, 232, 255, 0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(cx - chuteW / 2, chuteTop, chuteW, R * 0.32);
+
+    // Metallic pedestal base
+    const baseTop = cy + R * 0.78;
+    const baseW = R * 1.18;
+    const baseH = Math.max(26, H - baseTop - 8);
+    const baseG = ctx.createLinearGradient(cx - baseW / 2, 0, cx + baseW / 2, 0);
+    baseG.addColorStop(0, '#1B2333');
+    baseG.addColorStop(0.28, '#53627D');
+    baseG.addColorStop(0.5, '#8A99B3');
+    baseG.addColorStop(0.75, '#3E4B63');
+    baseG.addColorStop(1, '#141B28');
+    ctx.beginPath();
+    ctx.moveTo(cx - R * 0.46, baseTop);
+    ctx.lineTo(cx + R * 0.46, baseTop);
+    ctx.lineTo(cx + baseW / 2, baseTop + baseH);
+    ctx.lineTo(cx - baseW / 2, baseTop + baseH);
+    ctx.closePath();
+    ctx.fillStyle = baseG;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Gold collar ring on base
+    ctx.beginPath();
+    ctx.roundRect(cx - R * 0.50, baseTop - 4, R, 9, 5);
+    const collarG = ctx.createLinearGradient(cx - R * 0.5, 0, cx + R * 0.5, 0);
+    collarG.addColorStop(0, '#805E00');
+    collarG.addColorStop(0.42, '#FFE074');
+    collarG.addColorStop(0.7, '#C99600');
+    collarG.addColorStop(1, '#6E4E00');
+    ctx.fillStyle = collarG;
+    ctx.fill();
+
+    // Back glass sphere interior
+    const domeG = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R);
+    domeG.addColorStop(0, 'rgba(205, 230, 255, 0.20)');
+    domeG.addColorStop(0.6, 'rgba(40, 75, 130, 0.16)');
+    domeG.addColorStop(1, 'rgba(10, 20, 42, 0.42)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = domeG;
+    ctx.fill();
+
+    // Spinning brass paddles inside the dome (behind balls)
+    ctx.save();
+    ctx.translate(cx, cy + R * 0.16);
+    ctx.rotate(spinAngle);
+    ctx.strokeStyle = 'rgba(244, 196, 48, 0.34)';
+    ctx.lineWidth = 4;
+    for (let k = 0; k < 3; k++) {
+      ctx.rotate((Math.PI * 2) / 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(R * 0.72, 0);
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(0, 0, 10, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(244, 196, 48, 0.5)';
+    ctx.fill();
+    ctx.restore();
+
+    // Clip & draw bouncing balls inside glass sphere
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R - 1, 0, Math.PI * 2);
+    ctx.clip();
+    for (let i = 0; i < balls.length; i++) {
+      const b = balls[i];
+      if (!b.hidden) drawGlossBall(b.x, b.y, b.r, b.n, b.rot);
+    }
+    ctx.restore();
+
+    // Front glass reflections & rim
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(215, 236, 255, 0.62)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Curved specular arc (top-left)
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.88, Math.PI * 1.08, Math.PI * 1.48);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.44)';
+    ctx.lineWidth = 7;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Secondary soft rim highlight (right)
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 0.90, Math.PI * 0.08, Math.PI * 0.28);
+    ctx.strokeStyle = 'rgba(140, 200, 255, 0.28)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    // Subtle flash when a ball shoots out
+    if (flashAlpha > 0) {
+      ctx.beginPath();
+      ctx.arc(cx, cy - R, 28, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255, 232, 130, ${flashAlpha})`;
+      ctx.fill();
+    }
+
+    // Extracted ball zooming up chute
+    if (activeExtractBall) {
+      const t = activeExtractBall.t;
+      const ease = 1 - Math.pow(1 - t, 3);
+      const bx = cx;
+      const by = (cy - R * 0.25) * (1 - ease) + (chuteTop - 4) * ease;
+      const br = Math.max(12, R * 0.115) * (1 + ease * 0.48);
+      drawGlossBall(bx, by, br, activeExtractBall.n, t * 6);
+    }
+  }
+
+  function loop() {
+    stepPhysics();
+    renderDome();
+    requestAnimationFrame(loop);
+  }
+
+  // ===== Settings & Generation =====
+  function loadSettings() {
+    try {
+      const c = parseInt(Store.get(COUNT_KEY), 10);
+      if (c >= 1 && c <= 5) gameCount = c;
+      const raw = Store.get(FILTER_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.inc)) included = new Set(parsed.inc.filter(n => n >= 1 && n <= 45).slice(0, 6));
+        if (Array.isArray(parsed.exc)) excluded = new Set(parsed.exc.filter(n => n >= 1 && n <= 45 && !included.has(n)));
+      }
+    } catch (_) {}
+  }
+
+  function saveFilter() {
+    Store.set(FILTER_KEY, JSON.stringify({
+      inc: Array.from(included).sort((a, b) => a - b),
+      exc: Array.from(excluded).sort((a, b) => a - b)
+    }));
+  }
+
+  function getModeLabel() {
+    if (included.size === 6) return '수동';
+    if (included.size > 0) return '반자동';
+    return '자동';
+  }
+
+  function updateCountUI() {
+    document.querySelectorAll('#countSeg button').forEach(btn => {
+      btn.classList.toggle('active', parseInt(btn.dataset.n, 10) === gameCount);
+    });
+  }
+
+  function updateFilterUI() {
+    document.querySelectorAll('#numGrid .num-btn').forEach(btn => {
+      const n = parseInt(btn.dataset.num, 10);
+      btn.classList.toggle('inc', included.has(n));
+      btn.classList.toggle('exc', excluded.has(n));
+    });
+
+    const incArr = Array.from(included).sort((a, b) => a - b);
+    const excArr = Array.from(excluded).sort((a, b) => a - b);
+
+    if (!incArr.length && !excArr.length) {
+      $('filterBadge').textContent = '전체 45개';
+    } else {
+      const parts = [];
+      if (incArr.length) parts.push(`포함 ${incArr.length}`);
+      if (excArr.length) parts.push(`제외 ${excArr.length}`);
+      $('filterBadge').textContent = parts.join(' · ');
+    }
+
+    const chips = $('summaryChips');
+    chips.innerHTML = '';
+    incArr.forEach(n => {
+      const span = document.createElement('span');
+      span.className = 'chip inc';
+      span.textContent = `포함 ${n}`;
+      chips.appendChild(span);
+    });
+    excArr.forEach(n => {
+      const span = document.createElement('span');
+      span.className = 'chip exc';
+      span.textContent = `제외 ${n}`;
+      chips.appendChild(span);
+    });
+    $('modeBadge').textContent = getModeLabel();
+  }
+
+  function buildPicker() {
+    const grid = $('numGrid');
+    grid.innerHTML = '';
+    for (let i = 1; i <= 45; i++) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'num-btn';
+      b.dataset.num = String(i);
+      b.textContent = String(i);
+      b.setAttribute('aria-label', `${i}번`);
+      b.addEventListener('click', () => {
+        if (isDrawing) return;
+        $('filterMsg').textContent = '';
+        if (!included.has(i) && !excluded.has(i)) {
+          if (included.size >= 6) {
+            excluded.add(i);
+            $('filterMsg').textContent = '포함 번호는 최대 6개까지만 가능해서 제외로 넣었어요.';
+          } else {
+            included.add(i);
+          }
+        } else if (included.has(i)) {
+          included.delete(i);
+          if (45 - excluded.size - 1 < 6) {
+            $('filterMsg').textContent = '최소 6개 번호는 남아야 추첨할 수 있어요.';
+          } else {
+            excluded.add(i);
+          }
+        } else {
+          excluded.delete(i);
+        }
+        saveFilter();
+        updateFilterUI();
+        drawnSet.clear();
+        initBalls();
+      });
+      grid.appendChild(b);
+    }
+  }
+
+  function pickOneGame() {
+    const base = Array.from(included);
+    const pool = [];
+    for (let i = 1; i <= 45; i++) {
+      if (!included.has(i) && !excluded.has(i)) pool.push(i);
+    }
+    const need = 6 - base.length;
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    // Keep drawn order (fixed first shuffled, then random) for live draw suspense
+    const drawnOrder = base.concat(pool.slice(0, need));
+    return {
+      order: drawnOrder,
+      sorted: [...drawnOrder].sort((a, b) => a - b)
+    };
+  }
+
+  function renderRail(nums, fixedSet) {
+    const slots = $('rail').children;
+    for (let i = 0; i < 6; i++) {
+      const slot = slots[i];
+      if (nums[i] == null) {
+        slot.innerHTML = '';
+      } else {
+        const n = nums[i];
+        const prev = slot.dataset.num;
+        if (prev !== String(n)) {
+          slot.dataset.num = String(n);
+          slot.innerHTML = `<span class="rail-ball ${ballClass(n)}${fixedSet && fixedSet.has(n) ? ' fixed' : ''}">${n}</span>`;
+        }
+      }
+      if (nums[i] == null) delete slot.dataset.num;
+    }
+  }
+
+  function sleep(ms) { return new Promise(res => setTimeout(res, ms)); }
+
+  async function runLiveDraw() {
+    if (isDrawing) return;
+    isDrawing = true;
+    $('drawBtn').disabled = true;
+    $('instantBtn').disabled = true;
+    $('drawBtn').textContent = '추첨 진행 중...';
+
+    const mode = getModeLabel();
+    const fixedSet = new Set(included);
+    currentGames = [];
+    renderGames(-1);
+
+    for (let gi = 0; gi < gameCount; gi++) {
+      const pick = pickOneGame();
+      drawnSet.clear();
+      initBalls();
+      renderRail([], fixedSet);
+      $('gameInd').textContent = `${LETTERS[gi]}게임 (${gi + 1}/${gameCount})`;
+      $('statusText').textContent = '공이 세차게 섞이고 있어요...';
+      blowerPower = 1.65;
+      playTone(220, 0.14, 'sawtooth', 0.04);
+
+      const shown = [];
+      await sleep(gi === 0 ? 900 : 480);
+
+      for (let bi = 0; bi < 6; bi++) {
+        const n = pick.order[bi];
+        activeExtractBall = { n, t: 0 };
+        flashAlpha = 0.85;
+        drawnSet.add(n);
+        const found = balls.find(b => b.n === n);
+        if (found) found.hidden = true;
+
+        playTone(440 + bi * 58, 0.12, 'triangle', 0.09);
+        await sleep(320);
+        shown.push(n);
+        renderRail(shown, fixedSet);
+        $('statusText').textContent = `${bi + 1}번째 공: ${n}번!`;
+        await sleep(gi === 0 ? 340 : 210);
+      }
+
+      blowerPower = 0.45;
+      currentGames.push({ nums: pick.sorted, mode, fixed: fixedSet, saved: false });
+      renderGames(gi);
+      refreshCopyBoxIfOpen();
+      playTone(880, 0.18, 'sine', 0.07);
+      if (gi < gameCount - 1) await sleep(380);
+    }
+
+    $('statusText').textContent = `${gameCount}게임 실사 추첨 완료!`;
+    $('gameInd').textContent = '완료';
+    $('drawBtn').disabled = false;
+    $('instantBtn').disabled = false;
+    $('drawBtn').innerHTML = `<svg class="glyph" aria-hidden="true"><use href="#glyph-play"></use></svg>다시 실사 추첨`;
+    isDrawing = false;
+    renderGames(-1);
+  }
+
+  function runInstantDraw() {
+    if (isDrawing) return;
+    const mode = getModeLabel();
+    const fixedSet = new Set(included);
+    currentGames = [];
+    for (let i = 0; i < gameCount; i++) {
+      const p = pickOneGame();
+      currentGames.push({ nums: p.sorted, mode, fixed: fixedSet, saved: false });
+    }
+    drawnSet.clear();
+    initBalls();
+    if (currentGames.length) {
+      renderRail(currentGames[0].nums, fixedSet);
+      $('statusText').textContent = '빠른 추첨 완료! (레일은 A게임)';
+      $('gameInd').textContent = '완료';
+    }
+    blowerPower = 0.35;
+    renderGames(-1);
+    refreshCopyBoxIfOpen();
+    playTone(660, 0.1, 'triangle', 0.06);
+  }
+
+  function renderGames(activeIdx) {
+    const list = $('gameList');
+    list.innerHTML = '';
+    if (!currentGames.length) {
+      const empty = document.createElement('div');
+      empty.className = 'saved-empty';
+      empty.textContent = '위의 "실사 추첨 시작"을 눌러 번호를 뽑아 보세요.';
+      list.appendChild(empty);
+      return;
+    }
+    currentGames.forEach((g, idx) => {
+      const row = document.createElement('div');
+      row.className = `game-row${idx === activeIdx ? ' drawing' : ''}`;
+
+      const tag = document.createElement('span');
+      tag.className = 'game-tag';
+      tag.textContent = LETTERS[idx];
+      row.appendChild(tag);
+
+      const ballsEl = document.createElement('div');
+      ballsEl.className = 'balls';
+      g.nums.forEach(n => {
+        const b = document.createElement('span');
+        b.className = `ball ${ballClass(n)}${g.fixed.has(n) ? ' fixed' : ''}`;
+        b.textContent = String(n);
+        ballsEl.appendChild(b);
+      });
+      row.appendChild(ballsEl);
+
+      const saveBtn = document.createElement('button');
+      saveBtn.type = 'button';
+      saveBtn.className = `icon-btn${g.saved ? ' saved' : ''}`;
+      saveBtn.setAttribute('aria-label', `${LETTERS[idx]}게임 저장`);
+      saveBtn.innerHTML = `<svg class="glyph" aria-hidden="true"><use href="#glyph-bookmark"></use></svg>`;
+      saveBtn.addEventListener('click', () => {
+        if (!saveEntry(g.nums, g.mode)) {
+          showToast('저장하지 못했어요 — 저장 공간을 확인해 주세요');
+          return;
+        }
+        g.saved = true;
+        saveBtn.classList.add('saved');
+        showToast(`${LETTERS[idx]}게임을 저장했어요`);
+      });
+      row.appendChild(saveBtn);
+
+      list.appendChild(row);
+    });
+  }
+
+  function saveEntry(nums, mode) {
+    const now = Date.now();
+    const id = `${now}_${Math.random().toString(36).slice(2, 6)}`;
+    const d = new Date(now);
+    const pad = (x) => String(x).padStart(2, '0');
+    const entry = {
+      id,
+      nums,
+      mode,
+      at: `${d.getMonth() + 1}/${d.getDate()} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
+      ts: now
+    };
+    const ok = Store.set(KEY_PREFIX + id, JSON.stringify(entry));
+    renderSaved();
+    return ok;
+  }
+
+  function loadSaved() {
+    const items = [];
+    try {
+      Store.keys().forEach(k => {
+        if (!k.startsWith(KEY_PREFIX)) return;
+        try {
+          const val = JSON.parse(Store.get(k));
+          if (val && Array.isArray(val.nums)) items.push(val);
+        } catch (_) {}
+      });
+    } catch (_) {}
+    return items.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  }
+
+  function renderSaved() {
+    const items = loadSaved();
+    $('savedCount').textContent = String(items.length);
+    const clearBtn = $('clearSavedBtn');
+    clearBtn.hidden = items.length === 0;
+    clearBtn.textContent = armedClearAll ? '정말 비울까요?' : '비우기';
+
+    const list = $('savedList');
+    list.innerHTML = '';
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'saved-empty';
+      empty.textContent = '저장한 번호가 아직 없어요.';
+      list.appendChild(empty);
+      return;
+    }
+
+    items.forEach(item => {
+      const box = document.createElement('div');
+      box.className = 'saved-item';
+
+      const meta = document.createElement('div');
+      meta.className = 'saved-meta';
+      const left = document.createElement('div');
+      const m = document.createElement('span');
+      m.className = 'mode-tag';
+      m.textContent = item.mode || '자동';
+      left.appendChild(m);
+      left.appendChild(document.createTextNode(item.at || ''));
+      meta.appendChild(left);
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      const armed = armedDeleteId === item.id;
+      delBtn.className = `icon-btn${armed ? ' del-arm' : ''}`;
+      delBtn.style.height = '34px';
+      delBtn.style.width = armed ? 'auto' : '34px';
+      if (armed) {
+        delBtn.textContent = '삭제 확인';
+      } else {
+        delBtn.setAttribute('aria-label', '삭제');
+        delBtn.innerHTML = `<svg class="glyph" aria-hidden="true"><use href="#glyph-trash"></use></svg>`;
+      }
+      delBtn.addEventListener('click', () => {
+        if (armedDeleteId !== item.id) {
+          armedDeleteId = item.id;
+          renderSaved();
+          return;
+        }
+        armedDeleteId = null;
+        Store.remove(KEY_PREFIX + item.id);
+        renderSaved();
+        showToast('삭제했어요');
+      });
+      meta.appendChild(delBtn);
+      box.appendChild(meta);
+
+      const ballsEl = document.createElement('div');
+      ballsEl.className = 'balls';
+      item.nums.forEach(n => {
+        const b = document.createElement('span');
+        b.className = `ball ${ballClass(n)}`;
+        b.textContent = String(n);
+        ballsEl.appendChild(b);
+      });
+      box.appendChild(ballsEl);
+      list.appendChild(box);
+    });
+  }
+
+  function toggleCopyBox() {
+    const box = $('copyBox');
+    const text = currentGames.length
+      ? currentGames.map((g, i) => `${LETTERS[i]} (${g.mode}): ${g.nums.join(', ')}`).join('\n')
+      : '아직 추첨한 번호가 없어요.';
+    $('copyText').textContent = text;
+    box.hidden = !box.hidden;
+  }
+  function refreshCopyBoxIfOpen() {
+    if (!$('copyBox').hidden) {
+      $('copyText').textContent = currentGames.map((g, i) => `${LETTERS[i]} (${g.mode}): ${g.nums.join(', ')}`).join('\n');
+    }
+  }
+
+  // Events
+  document.querySelectorAll('#countSeg button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (isDrawing) return;
+      gameCount = parseInt(btn.dataset.n, 10);
+      Store.set(COUNT_KEY, String(gameCount));
+      updateCountUI();
+    });
+  });
+
+  $('drawBtn').addEventListener('click', runLiveDraw);
+  $('instantBtn').addEventListener('click', runInstantDraw);
+
+  $('saveAllBtn').addEventListener('click', () => {
+    if (!currentGames.length) { showToast('먼저 추첨해 주세요'); return; }
+    const unsaved = currentGames.filter(g => !g.saved);
+    if (!unsaved.length) { showToast('이미 모두 저장했어요'); return; }
+    let savedCount = 0;
+    unsaved.forEach(g => {
+      if (saveEntry(g.nums, g.mode)) { g.saved = true; savedCount++; }
+    });
+    renderGames(-1);
+    if (savedCount === unsaved.length) showToast(`${savedCount}게임을 모두 저장했어요`);
+    else if (savedCount > 0) showToast(`${savedCount}게임 저장 · ${unsaved.length - savedCount}게임은 저장하지 못했어요`);
+    else showToast('저장하지 못했어요 — 저장 공간을 확인해 주세요');
+  });
+
+  $('copyBtn').addEventListener('click', toggleCopyBox);
+
+  $('filterToggle').addEventListener('click', () => {
+    const body = $('pickerBody');
+    const open = body.hidden;
+    body.hidden = !open;
+    $('filterToggle').setAttribute('aria-expanded', String(open));
+  });
+
+  $('clearFilterBtn').addEventListener('click', () => {
+    if (isDrawing) return;
+    included.clear();
+    excluded.clear();
+    $('filterMsg').textContent = '';
+    saveFilter();
+    updateFilterUI();
+    drawnSet.clear();
+    initBalls();
+    showToast('설정을 초기화했어요');
+  });
+
+  $('clearSavedBtn').addEventListener('click', () => {
+    if (!armedClearAll) { armedClearAll = true; renderSaved(); return; }
+    armedClearAll = false;
+    Store.keys().filter(k => k.startsWith(KEY_PREFIX)).forEach(k => Store.remove(k));
+    renderSaved();
+    showToast('저장한 번호를 비웠어요');
+  });
+
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    initBalls();
+  });
+
+  const WEEK_DAYS = ['일', '월', '화', '수', '목', '금', '토'];
+  // Verified anchor: 1255회 = 2026-12-19(토) 20:35:00 KST
+  const ANCHOR_ROUND = 1255;
+  const ANCHOR_MS = Date.parse('2026-12-19T20:35:00+09:00');
+  const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+  function formatKST(ms) {
+    // Convert to KST components reliably regardless of device timezone
+    const kst = new Date(ms + 9 * 60 * 60 * 1000);
+    const pad = (x) => String(x).padStart(2, '0');
+    const y = kst.getUTCFullYear();
+    const mo = pad(kst.getUTCMonth() + 1);
+    const da = pad(kst.getUTCDate());
+    const wd = WEEK_DAYS[kst.getUTCDay()];
+    const hh = pad(kst.getUTCHours());
+    const mm = pad(kst.getUTCMinutes());
+    const ss = pad(kst.getUTCSeconds());
+    return { y, mo, da, wd, hh, mm, ss };
+  }
+
+  function updateClockAndRound() {
+    const now = Date.now();
+    const cur = formatKST(now);
+    $('nowVal').textContent = `${cur.y}.${cur.mo}.${cur.da}(${cur.wd}) ${cur.hh}:${cur.mm}:${cur.ss}`;
+
+    const diffWeeks = Math.floor((now - ANCHOR_MS) / WEEK_MS);
+    const nextRound = ANCHOR_ROUND + diffWeeks + 1;
+    const nextDrawMs = ANCHOR_MS + (diffWeeks + 1) * WEEK_MS;
+    const nxt = formatKST(nextDrawMs);
+
+    $('roundLabel').textContent = `제${nextRound}회`;
+    $('drawDateVal').textContent = `${nxt.y}.${nxt.mo}.${nxt.da}(${nxt.wd}) 20:35`;
+
+    const rem = Math.max(0, nextDrawMs - now);
+    const remSec = Math.floor(rem / 1000);
+    const d = Math.floor(remSec / 86400);
+    const h = Math.floor((remSec % 86400) / 3600);
+    const m = Math.floor((remSec % 3600) / 60);
+    const s = remSec % 60;
+    const pad = (x) => String(x).padStart(2, '0');
+    $('countdownVal').textContent = d > 0
+      ? `${d}일 ${pad(h)}:${pad(m)}:${pad(s)}`
+      : `${pad(h)}:${pad(m)}:${pad(s)}`;
+  }
+
+  // Init (저장소에는 사용자가 추첨 결과를 저장하거나 설정을 바꿀 때만 기록)
+  loadSettings();
+  updateCountUI();
+  buildPicker();
+  updateFilterUI();
+  renderGames(-1);
+  renderSaved();
+  updateClockAndRound();
+  setInterval(updateClockAndRound, 1000);
+  resizeCanvas();
+  initBalls();
+  loop();
+})();
+</script>
+<script>
+  // PWA(브라우저)에서만 Service Worker를 등록합니다. Capacitor 네이티브 앱은 자산이 앱 안에
+  // 번들되어 있어 오프라인에서도 동작하고, SW를 등록하면 앱 업데이트 후 이전 캐시가 남을 수 있어 건너뜁니다.
+  (function () {
+    var isNativeApp = !!(window.Capacitor || window.androidBridge ||
+      (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge));
+    if (isNativeApp) return;
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.protocol !== 'http:') return;
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  })();
+</script>
+</body>
+</html>

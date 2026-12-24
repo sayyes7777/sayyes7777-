@@ -1,0 +1,19 @@
+# 의존성·빌드 산출물
+node_modules/
+build-output/
+
+# Capacitor가 CI에서 생성하는 안드로이드 프로젝트 (로컬에서 npx cap add android로 만들 수 있음)
+android/
+ios/
+
+# 서명 키·비밀번호는 절대 커밋하지 않습니다
+*.keystore
+*.jks
+*.b64
+keystore.properties
+keystore.b64
+
+# OS/편집기
+.DS_Store
+Thumbs.db
+*.log
